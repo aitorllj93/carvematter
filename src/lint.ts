@@ -1,0 +1,43 @@
+import { RULES, Rules } from "./rules";
+import { Rule, RuleConfig, RuleMessage } from "./rules/types";
+
+type LintResult = {
+  errors: RuleMessage[];
+  warnings: RuleMessage[];
+  valid: boolean;
+  fixable: boolean;
+}
+
+function lintRule(data: Record<string, unknown>, rule: Rule, config: RuleConfig): LintResult {
+  if (config.severity === 'off') {
+    return { errors: [], warnings: [], valid: true, fixable: false };
+  }
+
+  const messages = rule.check(data, config.options as RuleConfig<typeof rule.key>);
+  const fixable = !messages || messages?.every(m => m.fixable);
+
+  return { errors: messages || [], warnings: [], valid: config.severity === 'error', fixable };
+}
+
+export function lint<TData extends Record<string, unknown>>(data: TData, rules?: Rules): LintResult {
+  const result: LintResult = {
+    errors: [],
+    warnings: [],
+    valid: true,
+    fixable: false,
+  };
+
+  for (const rule of RULES) {
+    const ruleResult = lintRule(data, rule, rules?.[rule.key] || {
+      key: rule.key,
+      severity: rule.severity,
+    });
+
+    result.errors.push(...ruleResult.errors);
+    result.warnings.push(...ruleResult.warnings);
+    result.valid = result.valid && ruleResult.valid;
+    result.fixable = result.fixable && ruleResult.fixable;
+  }
+
+  return result;
+}
