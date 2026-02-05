@@ -18,7 +18,7 @@ function formatRule<T extends Record<string, unknown>>(data: T, rule: Rule, conf
     return data;
   }
 
-  return rule.fix(data, config.options as RuleConfig<typeof rule.key>);
+  return rule.fix(data, config as RuleConfig<typeof rule.key>);
 }
 
 export function format<T extends Record<string, unknown>>(data: T, rules: Rules): T {

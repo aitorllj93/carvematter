@@ -78,6 +78,11 @@ export function serialize<TData extends Record<string, unknown>>(data: TData): s
   const yamlLines: string[] = [];
 
   for (const [key, value] of Object.entries(data)) {
+    // Skip null, undefined, and empty string values
+    if (value === null || value === undefined || value === "") {
+      continue;
+    }
+
     if (Array.isArray(value)) {
       const filteredItems = value.filter(
         (item) => item !== null && item !== undefined && item !== ""
@@ -96,8 +101,6 @@ export function serialize<TData extends Record<string, unknown>>(data: TData): s
       } else {
         yamlLines.push(`${key}: ${value}`);
       }
-    } else if (value === null || value === undefined) {
-      yamlLines.push(`${key}:`);
     } else {
       yamlLines.push(`${key}: ${value}`);
     }

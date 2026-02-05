@@ -1,7 +1,7 @@
 import { RULES, Rules } from "./rules";
 import { Rule, RuleConfig, RuleMessage } from "./rules/types";
 
-type LintResult = {
+export type LintResult = {
   errors: RuleMessage[];
   warnings: RuleMessage[];
   valid: boolean;
@@ -13,7 +13,7 @@ function lintRule(data: Record<string, unknown>, rule: Rule, config: RuleConfig)
     return { errors: [], warnings: [], valid: true, fixable: false };
   }
 
-  const messages = rule.check(data, config.options as RuleConfig<typeof rule.key>);
+  const messages = rule.check(data, config as RuleConfig<typeof rule.key>);
   const fixable = !messages || messages?.every(m => m.fixable);
 
   return { errors: messages || [], warnings: [], valid: config.severity === 'error', fixable };
@@ -36,7 +36,8 @@ export function lint<TData extends Record<string, unknown>>(data: TData, rules?:
     result.errors.push(...ruleResult.errors);
     result.warnings.push(...ruleResult.warnings);
     result.valid = result.valid && ruleResult.valid;
-    result.fixable = result.fixable && ruleResult.fixable;
+    // If any rule is fixable, the result is fixable
+    result.fixable = result.fixable || ruleResult.fixable;
   }
 
   return result;

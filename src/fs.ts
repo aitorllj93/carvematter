@@ -15,7 +15,11 @@ async function writeFile(filePath: string, frontmatter: string, body: string): P
  */
 export async function read<T extends Record<string, unknown>>(source: string): Promise<T | null> {
   const content = await fs.readFile(source, 'utf8');
-  const { data } = parse<T>(content);
+  const { data, hasFrontmatter } = parse<T>(content);
+
+  if (!hasFrontmatter || data === null || data === undefined) {
+    return null;
+  }
 
   return data;
 }
@@ -26,8 +30,14 @@ export async function read<T extends Record<string, unknown>>(source: string): P
  * @param data - The data to write
  */
 export async function write<T extends Record<string, unknown>>(source: string, data: T): Promise<void> {
-  const existing = await fs.readFile(source, 'utf8');
-  const body = separate(existing)?.[0];
+  let body = '';
+  try {
+    const existing = await fs.readFile(source, 'utf8');
+    body = separate(existing)?.[0];
+  } catch {
+    // File doesn't exist, use empty body
+    body = '';
+  }
   const frontmatter = serialize(data);
 
   await writeFile(source, frontmatter, body);
