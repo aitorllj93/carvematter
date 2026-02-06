@@ -30,6 +30,37 @@ function isJSONSchema(obj: unknown): obj is Record<string, unknown> {
 }
 
 /**
+ * Check if a string is a URL
+ */
+function isURL(str: string): boolean {
+  try {
+    const url = new URL(str);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Fetch JSON Schema from URL
+ */
+async function fetchJSONSchema(url: string): Promise<Record<string, unknown> | null> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      return null;
+    }
+    const jsonSchema = await response.json();
+    if (isJSONSchema(jsonSchema)) {
+      return jsonSchema;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Resolve schema from a file path or object
  * Supports:
  * - .js, .mjs, .cjs files that export a Zod schema
@@ -50,6 +81,19 @@ async function resolveSchema(
     if (isJSONSchema(schemaPath)) {
       try {
         return z.fromJSONSchema(schemaPath);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  // If it's a URL, fetch the JSON Schema
+  if (isURL(schemaPath)) {
+    const jsonSchema = await fetchJSONSchema(schemaPath);
+    if (jsonSchema) {
+      try {
+        return z.fromJSONSchema(jsonSchema);
       } catch {
         return null;
       }

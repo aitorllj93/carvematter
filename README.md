@@ -251,7 +251,7 @@ const schema = z.object({
 
 **In config file (.carvematterrc):**
 
-You can provide schemas in three ways:
+You can provide schemas in four ways:
 
 1. **Zod schema file** (`.js`, `.mjs`, `.cjs`):
 ```yaml
@@ -294,7 +294,18 @@ rules:
 }
 ```
 
-3. **Inline JSON Schema object**:
+3. **JSON Schema from URL**:
+```yaml
+rules:
+  carvematter/schema-validation:
+    severity: error
+    options:
+      schema: https://raw.githubusercontent.com/aitorllj93/segha/refs/heads/main/schemas/catalog/json-schemas/es/NoteSchema.json
+```
+
+The URL should point to a JSON Schema file that will be fetched and converted to Zod.
+
+4. **Inline JSON Schema object**:
 ```yaml
 rules:
   carvematter/schema-validation:
@@ -315,7 +326,7 @@ rules:
 
 **Note:**
 - If you specify a `.ts` file path, the loader will automatically try the corresponding `.js` file (assuming the TypeScript file has been transpiled).
-- JSON Schemas are automatically converted to Zod schemas using `z.fromJSONSchema()`.
+- JSON Schemas (from files, URLs, or inline) are automatically converted to Zod schemas using `z.fromJSONSchema()`.
 
 **Fixable:** No
 

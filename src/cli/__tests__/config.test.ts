@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { loadConfig } from '../config';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -299,5 +299,80 @@ export default z.object({
     expect(schema).toBeDefined();
     expect(typeof schema).not.toBe('string');
     expect(schema).toHaveProperty('_def'); // Should be converted to Zod schema
+  });
+
+  it('should load JSON Schema from URL', async () => {
+    // Mock fetch for testing
+    const mockJsonSchema = {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        date: { type: 'string' },
+      },
+      required: ['title'],
+    };
+
+    global.fetch = vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve(mockJsonSchema),
+      } as Response)
+    );
+
+    const configPath = path.join(tempDir, '.carvematterrc.json');
+    const config = {
+      rules: {
+        'carvematter/schema-validation': {
+          key: 'carvematter/schema-validation',
+          severity: 'error',
+          options: {
+            schema: 'https://example.com/schema.json',
+          },
+        },
+      },
+    };
+
+    await fs.writeFile(configPath, JSON.stringify(config), 'utf8');
+
+    const result = await loadConfig(tempDir);
+
+    expect(result).toBeDefined();
+    const schema = result?.rules?.['carvematter/schema-validation']?.options?.schema;
+    expect(schema).toBeDefined();
+    expect(typeof schema).not.toBe('string');
+    expect(schema).toHaveProperty('_def'); // Should be converted to Zod schema
+    expect(global.fetch).toHaveBeenCalledWith('https://example.com/schema.json');
+
+    // Cleanup
+    delete (global as any).fetch;
+  });
+
+  it('should handle invalid URL or failed fetch', async () => {
+    global.fetch = vi.fn(() => Promise.reject(new Error('Network error')));
+
+    const configPath = path.join(tempDir, '.carvematterrc.json');
+    const config = {
+      rules: {
+        'carvematter/schema-validation': {
+          key: 'carvematter/schema-validation',
+          severity: 'error',
+          options: {
+            schema: 'https://invalid-url.example.com/schema.json',
+          },
+        },
+      },
+    };
+
+    await fs.writeFile(configPath, JSON.stringify(config), 'utf8');
+
+    const result = await loadConfig(tempDir);
+
+    // Config should still load, but schema should remain as string (unresolved)
+    expect(result).toBeDefined();
+    const schema = result?.rules?.['carvematter/schema-validation']?.options?.schema;
+    expect(schema).toBe('https://invalid-url.example.com/schema.json');
+
+    // Cleanup
+    delete (global as any).fetch;
   });
 });
