@@ -1,7 +1,6 @@
-#!/usr/bin/env node
-
 import { Command } from 'commander';
 import { glob } from 'glob';
+import { statSync } from 'node:fs';
 import { loadConfig } from './config';
 import { lintCommand } from './commands/lint';
 import { formatCommand } from './commands/format';
@@ -18,8 +17,8 @@ program
 program
   .command('lint')
   .description('Lint frontmatter files and report issues')
-  .argument('<files...>', 'Files or glob patterns to lint')
-  .action(async (files: string[]) => {
+  .argument('[files...]', 'Files, directories, or glob patterns to lint (default: current directory)')
+  .action(async (files: string[] = ['.']) => {
     const config = await loadConfig();
     const expandedFiles = await expandGlobs(files);
 
@@ -35,8 +34,8 @@ program
 program
   .command('format')
   .description('Auto-fix frontmatter issues')
-  .argument('<files...>', 'Files or glob patterns to format')
-  .action(async (files: string[]) => {
+  .argument('[files...]', 'Files, directories, or glob patterns to format (default: current directory)')
+  .action(async (files: string[] = ['.']) => {
     const config = await loadConfig();
 
     if (!config?.rules) {
@@ -58,8 +57,8 @@ program
 program
   .command('check')
   .description('Check files without modifying (CI mode)')
-  .argument('<files...>', 'Files or glob patterns to check')
-  .action(async (files: string[]) => {
+  .argument('[files...]', 'Files, directories, or glob patterns to check (default: current directory)')
+  .action(async (files: string[] = ['.']) => {
     const config = await loadConfig();
     const expandedFiles = await expandGlobs(files);
 
@@ -75,7 +74,16 @@ program
 async function expandGlobs(patterns: string[]): Promise<string[]> {
   const files = new Set<string>();
 
-  for (const pattern of patterns) {
+  for (let pattern of patterns) {
+    try {
+      const stat = statSync(pattern);
+      if (stat.isDirectory()) {
+        pattern = pattern.replace(/\/$/, '') + '/**/*.md';
+      }
+    } catch {
+      // Pattern doesn't exist as a path, treat as glob
+    }
+
     const matches = await glob(pattern, {
       ignore: ['node_modules/**', '.git/**'],
     });

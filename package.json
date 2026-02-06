@@ -1,6 +1,6 @@
 {
   "name": "carvematter",
-  "version": "0.1.0",
+  "version": "0.3.1",
   "description": "An opinionated frontmatter parser and serializer focused on linting and formatting for Obsidian markdown notes.",
   "type": "module",
   "main": "./dist/index.js",
@@ -24,7 +24,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "tsup",
     "prepublishOnly": "npm run build",
     "test": "vitest",
     "test:run": "vitest run"
@@ -45,6 +45,7 @@
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^25.2.0",
+    "tsup": "^8.5.1",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "vitest": "^4.0.18"
