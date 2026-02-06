@@ -1,4 +1,5 @@
 import { defineConfig } from 'tsup';
+import packageJson from './package.json' with { type: 'json' };
 
 export default defineConfig([
   // Library build
@@ -17,6 +18,11 @@ export default defineConfig([
     sourcemap: true,
     banner: {
       js: '#!/usr/bin/env node',
+    },
+    define: {
+      'PKG_NAME': JSON.stringify(packageJson.name),
+      'PKG_VERSION': JSON.stringify(packageJson.version),
+      'PKG_DESCRIPTION': JSON.stringify(packageJson.description),
     },
   },
 ]);

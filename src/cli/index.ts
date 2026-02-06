@@ -7,18 +7,22 @@ import { formatCommand } from './commands/format';
 import { checkCommand } from './commands/check';
 import pc from 'picocolors';
 
+declare const PKG_NAME: string;
+declare const PKG_VERSION: string;
+declare const PKG_DESCRIPTION: string;
+
 const program = new Command();
 
 program
-  .name('carvematter')
-  .description('Parse, validate, and format YAML frontmatter')
-  .version('0.1.0');
+  .name(PKG_NAME)
+  .description(PKG_DESCRIPTION)
+  .version(PKG_VERSION);
 
 program
   .command('lint')
   .description('Lint frontmatter files and report issues')
-  .argument('[files...]', 'Files, directories, or glob patterns to lint (default: current directory)')
-  .action(async (files: string[] = ['.']) => {
+  .argument('[files...]', 'Files, directories, or glob patterns to lint', ['.'])
+  .action(async (files: string[]) => {
     const config = await loadConfig();
     const expandedFiles = await expandGlobs(files);
 
@@ -34,8 +38,8 @@ program
 program
   .command('format')
   .description('Auto-fix frontmatter issues')
-  .argument('[files...]', 'Files, directories, or glob patterns to format (default: current directory)')
-  .action(async (files: string[] = ['.']) => {
+  .argument('[files...]', 'Files, directories, or glob patterns to format', ['.'])
+  .action(async (files: string[]) => {
     const config = await loadConfig();
 
     if (!config?.rules) {
@@ -57,8 +61,8 @@ program
 program
   .command('check')
   .description('Check files without modifying (CI mode)')
-  .argument('[files...]', 'Files, directories, or glob patterns to check (default: current directory)')
-  .action(async (files: string[] = ['.']) => {
+  .argument('[files...]', 'Files, directories, or glob patterns to check', ['.'])
+  .action(async (files: string[]) => {
     const config = await loadConfig();
     const expandedFiles = await expandGlobs(files);
 
