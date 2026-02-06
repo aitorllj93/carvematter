@@ -12,12 +12,11 @@ export type Rule<TOptions = any, TKey extends RuleKey = RuleKey> = {
   key: TKey;
   description: string;
   severity: 'error' | 'warning' | 'off';
-  check: <TData extends Record<string, unknown>>(data: TData, config: RuleConfig<TOptions, TKey>) => RuleMessage[] | null;
-  fix?: <TData extends Record<string, unknown>>(data: TData, config: RuleConfig<TOptions, TKey>) => TData;
+  check: <TData extends Record<string, unknown>>(data: TData, config: RuleConfig<TOptions>) => RuleMessage[] | null;
+  fix?: <TData extends Record<string, unknown>>(data: TData, config: RuleConfig<TOptions>) => TData;
 }
 
-export type RuleConfig<TOptions = any, TKey extends RuleKey = RuleKey> = {
-  key: TKey;
-  severity: 'error' | 'warning' | 'off';
+export type RuleConfig<TOptions = any> = {
+  severity?: 'error' | 'warning' | 'off';
   options?: Partial<TOptions>;
 }

@@ -9,14 +9,19 @@ export type LintResult = {
 }
 
 function lintRule(data: Record<string, unknown>, rule: Rule, config: RuleConfig): LintResult {
-  if (config.severity === 'off') {
+  if (config.severity === 'off' || (!config.severity && rule.severity === 'off')) {
     return { errors: [], warnings: [], valid: true, fixable: false };
   }
 
   const messages = rule.check(data, config as RuleConfig<typeof rule.key>);
-  const fixable = !messages || messages?.every(m => m.fixable);
+  const fixable = messages ? messages.every(m => m.fixable) : false;
 
-  return { errors: messages || [], warnings: [], valid: config.severity === 'error', fixable };
+  return {
+    errors: messages || [],
+    warnings: [],
+    valid: config.severity !== 'error' || !messages || messages?.length === 0,
+    fixable,
+  };
 }
 
 export function lint<TData extends Record<string, unknown>>(data: TData, rules?: Rules): LintResult {
@@ -29,7 +34,6 @@ export function lint<TData extends Record<string, unknown>>(data: TData, rules?:
 
   for (const rule of RULES) {
     const ruleResult = lintRule(data, rule, rules?.[rule.key] || {
-      key: rule.key,
       severity: rule.severity,
     });
 

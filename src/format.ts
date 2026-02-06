@@ -14,7 +14,7 @@ function cleanup<TData extends Record<string, unknown>>(frontmatter: TData): TDa
 }
 
 function formatRule<T extends Record<string, unknown>>(data: T, rule: Rule, config: RuleConfig): T {
-  if (config.severity === 'off' || !rule.fix) {
+  if (!rule.fix || config.severity === 'off' || (!config.severity && rule.severity === 'off')) {
     return data;
   }
 
@@ -26,7 +26,6 @@ export function format<T extends Record<string, unknown>>(data: T, rules: Rules)
 
   for (const rule of RULES) {
     result = formatRule(result, rule, rules?.[rule.key] || {
-      key: rule.key,
       severity: rule.severity,
     });
   }

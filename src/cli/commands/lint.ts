@@ -8,6 +8,8 @@ export async function lintCommand(files: string[], rules?: Rules): Promise<numbe
   let errorCount = 0;
   let warningCount = 0;
   let fileCount = 0;
+  let fileFailedCount = 0;
+  let fixableCount = 0;
 
   for (const file of files) {
     try {
@@ -29,14 +31,17 @@ export async function lintCommand(files: string[], rules?: Rules): Promise<numbe
       fileCount++;
 
       if (!lintResult.valid || lintResult.errors.length > 0 || lintResult.warnings.length > 0) {
-        console.log(pc.cyan(`\n${file}:`));
-
+        console.log(pc.italic(pc.whiteBright(`\n${file}:`)));
+        fileFailedCount++;
         for (const error of lintResult.errors) {
           const location = error.line !== undefined && error.column !== undefined
             ? `:${error.line}:${error.column}`
             : '';
           console.error(pc.red(`  ✗ ${error.message}${location}`));
           errorCount++;
+          if (error.fixable) {
+            fixableCount++;
+          }
         }
 
         for (const warning of lintResult.warnings) {
@@ -45,6 +50,9 @@ export async function lintCommand(files: string[], rules?: Rules): Promise<numbe
             : '';
           console.log(pc.yellow(`  ⚠ ${warning.message}${location}`));
           warningCount++;
+          if (warning.fixable) {
+            fixableCount++;
+          }
         }
       }
     } catch (error) {
@@ -54,16 +62,21 @@ export async function lintCommand(files: string[], rules?: Rules): Promise<numbe
   }
 
   if (fileCount > 0) {
-    console.log(pc.cyan(`\n${fileCount} file(s) checked`));
+    console.log(pc.white(`\n${fileCount} file(s) checked`));
   }
 
   if (errorCount > 0 || warningCount > 0) {
     console.log(
-      pc.red(`${errorCount} error(s)`) +
-      (warningCount > 0 ? pc.yellow(`, ${warningCount} warning(s)`) : '')
+      pc.white(`${errorCount} error(s)`) +
+      (warningCount > 0 ? pc.white(`, ${warningCount} warning(s)`) : '') +
+      (fileFailedCount > 0 ? pc.white(`, ${fileFailedCount} file(s) failed`) : '')
     );
   } else if (fileCount > 0) {
     console.log(pc.green('✓ All files passed linting'));
+  }
+
+  if (fixableCount > 0) {
+    console.log(pc.green(`${fixableCount} fixable issue(s)`));
   }
 
   return errorCount > 0 ? 1 : 0;

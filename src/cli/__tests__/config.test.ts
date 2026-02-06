@@ -37,7 +37,6 @@ describe('config loading', () => {
     const config = {
       rules: {
         'carvematter/sort-fields': {
-          key: 'carvematter/sort-fields',
           severity: 'warning',
           options: {
             order: ['title', 'date'],
@@ -58,7 +57,6 @@ describe('config loading', () => {
     const config = {
       rules: {
         'carvematter/sort-fields': {
-          key: 'carvematter/sort-fields',
           severity: 'warning',
           options: {
             order: ['title', 'date'],
@@ -79,7 +77,6 @@ describe('config loading', () => {
     const config = {
       rules: {
         'carvematter/sort-fields': {
-          key: 'carvematter/sort-fields',
           severity: 'warning',
         },
       },
@@ -149,7 +146,6 @@ export default z.object({
     const config = {
       rules: {
         'carvematter/schema-validation': {
-          key: 'carvematter/schema-validation',
           severity: 'error',
           options: {
             schema: './schema.js',
@@ -176,8 +172,6 @@ export default z.object({
     const config = {
       rules: {
         'carvematter/schema-validation': {
-          key: 'carvematter/schema-validation',
-          severity: 'error',
           options: {
             schema: './nonexistent-schema.js',
           },
@@ -210,8 +204,6 @@ export default z.object({
     const config = {
       rules: {
         'carvematter/schema-validation': {
-          key: 'carvematter/schema-validation',
-          severity: 'error',
           options: {
             schema: schemaFile, // absolute path
           },
@@ -248,7 +240,6 @@ export default z.object({
     const config = {
       rules: {
         'carvematter/schema-validation': {
-          key: 'carvematter/schema-validation',
           severity: 'error',
           options: {
             schema: './schema.json',
@@ -274,7 +265,6 @@ export default z.object({
     const config = {
       rules: {
         'carvematter/schema-validation': {
-          key: 'carvematter/schema-validation',
           severity: 'error',
           options: {
             schema: {
@@ -323,7 +313,6 @@ export default z.object({
     const config = {
       rules: {
         'carvematter/schema-validation': {
-          key: 'carvematter/schema-validation',
           severity: 'error',
           options: {
             schema: 'https://example.com/schema.json',
@@ -354,7 +343,6 @@ export default z.object({
     const config = {
       rules: {
         'carvematter/schema-validation': {
-          key: 'carvematter/schema-validation',
           severity: 'error',
           options: {
             schema: 'https://invalid-url.example.com/schema.json',

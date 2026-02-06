@@ -1,6 +1,6 @@
 {
   "name": "carvematter",
-  "version": "0.3.3",
+  "version": "0.3.5",
   "description": "An opinionated frontmatter parser and serializer focused on linting and formatting for Obsidian markdown notes.",
   "type": "module",
   "main": "./dist/index.js",

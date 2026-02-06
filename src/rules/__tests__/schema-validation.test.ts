@@ -142,4 +142,120 @@ describe('schema-validation rule', () => {
     expect(result).not.toBeNull();
     expect(result?.[0].message).toContain('email');
   });
+
+  describe('discriminator support', () => {
+    it('should use single discriminator to select correct union branch', () => {
+      const schema = z.union([
+        z.object({
+          type: z.literal('post'),
+          title: z.string(),
+          content: z.string(),
+        }),
+        z.object({
+          type: z.literal('page'),
+          title: z.string(),
+          slug: z.string(),
+        }),
+      ]);
+
+      // Data is a 'post' but missing 'content'
+      const data = {
+        type: 'post',
+        title: 'My Post',
+      };
+
+      const config: SchemaValidationConfig = {
+        severity: 'error',
+        options: {
+          schema,
+          discriminator: 'type',
+        },
+      };
+
+      const result = SCHEMA_RULE.check(data, config);
+
+      expect(result).not.toBeNull();
+      // Should only show error about missing 'content', not about 'slug'
+      expect(result?.length).toBe(1);
+      expect(result?.[0].message).toContain('content');
+    });
+
+    it('should use multiple discriminators to select correct union branch', () => {
+      const schema = z.union([
+        z.object({
+          type: z.literal('content'),
+          subtype: z.literal('post'),
+          title: z.string(),
+          content: z.string(),
+        }),
+        z.object({
+          type: z.literal('content'),
+          subtype: z.literal('page'),
+          title: z.string(),
+          slug: z.string(),
+        }),
+        z.object({
+          type: z.literal('media'),
+          subtype: z.literal('image'),
+          url: z.string(),
+          alt: z.string(),
+        }),
+      ]);
+
+      // Data is a 'content/page' but missing 'slug'
+      const data = {
+        type: 'content',
+        subtype: 'page',
+        title: 'My Page',
+      };
+
+      const config: SchemaValidationConfig = {
+        severity: 'error',
+        options: {
+          schema,
+          discriminator: ['type', 'subtype'],
+        },
+      };
+
+      const result = SCHEMA_RULE.check(data, config);
+
+      expect(result).not.toBeNull();
+      // Should only show error about missing 'slug', not about 'content', 'url', or 'alt'
+      expect(result?.length).toBe(1);
+      expect(result?.[0].message).toContain('slug');
+    });
+
+    it('should fall back to fewest errors when discriminator does not match', () => {
+      const schema = z.union([
+        z.object({
+          type: z.literal('post'),
+          title: z.string(),
+        }),
+        z.object({
+          type: z.literal('page'),
+          slug: z.string(),
+        }),
+      ]);
+
+      // Data has unknown type
+      const data = {
+        type: 'unknown',
+        title: 'Test',
+      };
+
+      const config: SchemaValidationConfig = {
+        severity: 'error',
+        options: {
+          schema,
+          discriminator: 'type',
+        },
+      };
+
+      const result = SCHEMA_RULE.check(data, config);
+
+      expect(result).not.toBeNull();
+      // Should still return some error (fallback behavior)
+      expect(result?.length).toBeGreaterThan(0);
+    });
+  });
 });

@@ -12,7 +12,7 @@ const DEFAULT_OPTIONS: SortFieldsOptions = {
   order: undefined,
 };
 
-export type SortFieldsConfig = RuleConfig<SortFieldsOptions, 'carvematter/sort-fields'>;
+export type SortFieldsConfig = RuleConfig<SortFieldsOptions>;
 
 export const SORT_FIELDS_RULE: Rule<SortFieldsOptions, 'carvematter/sort-fields'> = {
   key: 'carvematter/sort-fields',

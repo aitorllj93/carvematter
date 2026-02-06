@@ -60,6 +60,54 @@ async function fetchJSONSchema(url: string): Promise<Record<string, unknown> | n
   }
 }
 
+type ResolveSchemaOptions = {
+  allowAdditionalProperties?: boolean;
+};
+
+/**
+ * Apply additionalProperties: true to a JSON Schema object (recursively for nested objects)
+ */
+function applyAdditionalProperties(schema: Record<string, unknown>): Record<string, unknown> {
+  const result = { ...schema };
+
+  // Apply to root if it's an object type
+  if (result.type === 'object' || result.properties) {
+    result.additionalProperties = true;
+  }
+
+  // Recursively apply to nested properties
+  if (result.properties && typeof result.properties === 'object') {
+    const newProperties: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(result.properties as Record<string, unknown>)) {
+      if (value && typeof value === 'object' && isJSONSchema(value)) {
+        newProperties[key] = applyAdditionalProperties(value as Record<string, unknown>);
+      } else {
+        newProperties[key] = value;
+      }
+    }
+    result.properties = newProperties;
+  }
+
+  return result;
+}
+
+/**
+ * Convert JSON Schema to Zod, optionally allowing additional properties
+ */
+function jsonSchemaToZod(
+  jsonSchema: Record<string, unknown>,
+  options: ResolveSchemaOptions = {}
+): z.ZodSchema | null {
+  try {
+    const schemaToConvert = options.allowAdditionalProperties
+      ? applyAdditionalProperties(jsonSchema)
+      : jsonSchema;
+    return z.fromJSONSchema(schemaToConvert);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Resolve schema from a file path or object
  * Supports:
@@ -70,7 +118,8 @@ async function fetchJSONSchema(url: string): Promise<Record<string, unknown> | n
  */
 async function resolveSchema(
   schemaPath: string | Record<string, unknown> | z.ZodSchema,
-  cwd: string
+  cwd: string,
+  options: ResolveSchemaOptions = {}
 ): Promise<z.ZodSchema | null> {
   // If it's already an object, check if it's a JSON Schema
   if (typeof schemaPath === 'object') {
@@ -79,11 +128,7 @@ async function resolveSchema(
       return schemaPath as z.ZodSchema;
     }
     if (isJSONSchema(schemaPath)) {
-      try {
-        return z.fromJSONSchema(schemaPath);
-      } catch {
-        return null;
-      }
+      return jsonSchemaToZod(schemaPath, options);
     }
     return null;
   }
@@ -92,11 +137,7 @@ async function resolveSchema(
   if (isURL(schemaPath)) {
     const jsonSchema = await fetchJSONSchema(schemaPath);
     if (jsonSchema) {
-      try {
-        return z.fromJSONSchema(jsonSchema);
-      } catch {
-        return null;
-      }
+      return jsonSchemaToZod(jsonSchema, options);
     }
     return null;
   }
@@ -135,7 +176,7 @@ async function resolveSchema(
         const content = await fs.readFile(tryPath, 'utf8');
         const jsonSchema = JSON.parse(content);
         if (isJSONSchema(jsonSchema)) {
-          return z.fromJSONSchema(jsonSchema);
+          return jsonSchemaToZod(jsonSchema, options);
         }
         continue;
       }
@@ -156,7 +197,7 @@ async function resolveSchema(
 
       // Check if it's a JSON Schema object exported from JS file
       if (isJSONSchema(schema)) {
-        return z.fromJSONSchema(schema);
+        return jsonSchemaToZod(schema, options);
       }
     } catch {
       // Continue to next path
@@ -182,9 +223,11 @@ async function resolveSchemas(config: CarvematterConfig, cwd: string): Promise<C
   const schemaValidationRule = resolvedRules['carvematter/schema-validation'];
   if (schemaValidationRule && schemaValidationRule.options?.schema) {
     const schemaOption = schemaValidationRule.options.schema as unknown as SchemaInput;
+    const allowAdditionalProperties = schemaValidationRule.options.allowAdditionalProperties as boolean | undefined;
+
     // Resolve if it's a string (file path) or an object (JSON Schema)
     if (typeof schemaOption === 'string' || typeof schemaOption === 'object') {
-      const resolvedSchema = await resolveSchema(schemaOption, cwd);
+      const resolvedSchema = await resolveSchema(schemaOption, cwd, { allowAdditionalProperties });
       if (resolvedSchema) {
         resolvedRules['carvematter/schema-validation'] = {
           ...schemaValidationRule,
